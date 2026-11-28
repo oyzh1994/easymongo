@@ -165,12 +165,8 @@ public abstract class DBDataExportHandler extends DBDataHandler {
         return "js".equalsIgnoreCase(this.fileType);
     }
 
-    /**
-     * 执行导出
-     *
-     * @throws Exception 异常
-     */
-    public void doExport() throws Exception {
+    @Override
+    protected void doActionInternal() throws Exception {
         this.message("Export Starting");
         if (CollectionUtil.isNotEmpty(this.tables)) {
             for (ShellMongoDataExportCollection table : this.tables) {

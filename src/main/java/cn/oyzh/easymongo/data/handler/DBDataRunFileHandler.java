@@ -85,13 +85,6 @@ public abstract class DBDataRunFileHandler extends DBDataHandler {
     }
 
     /**
-     * 运行文件
-     *
-     * @throws Exception 异常
-     */
-    public abstract void runFile() throws Exception;
-
-    /**
      * 待批量执行的插入 sql 列表
      */
     protected List<String> insertList;

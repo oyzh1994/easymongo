@@ -41,7 +41,7 @@ public class ShellMongoDataTransportHandler extends DBDataTransportHandler {
     protected List<ShellMongoDataTransportFunction> functions;
 
     @Override
-    public void doTransport() throws Exception {
+    protected void doActionInternal() throws Exception {
         this.message("Transport Starting");
         try {
             if (CollectionUtil.isNotEmpty(this.tables)) {

@@ -36,13 +36,6 @@ public abstract class DBDataTransportHandler extends DBDataHandler {
     protected int batchLimit = 50;
 
     /**
-     * 执行传输
-     *
-     * @throws Exception 异常
-     */
-    public abstract void doTransport() throws Exception;
-
-    /**
      * 待批量插入的记录列表
      */
     protected List<MongoRecord> insertList;

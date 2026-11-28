@@ -126,12 +126,8 @@ public abstract class DBDataImportHandler extends DBDataHandler {
         return "txt".equalsIgnoreCase(this.fileType);
     }
 
-    /**
-     * 执行导入
-     *
-     * @throws Exception 异常
-     */
-    public void doImport() throws Exception {
+    @Override
+    protected void doActionInternal() throws Exception {
         this.message("Import Starting");
         if (CollectionUtil.isNotEmpty(this.files)) {
             for (ShellMongoDataImportFile file : files) {

@@ -1,7 +1,14 @@
 package cn.oyzh.easymongo.data.handler;
 
 
+import cn.oyzh.fx.plus.util.FXUtil;
+
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /**
@@ -10,7 +17,17 @@ import java.util.function.Consumer;
  * @author oyzh
  * @since 2024/08/29
  */
-public class DBDataHandler {
+public abstract class DBDataHandler implements DBDataAction {
+
+    /**
+     * 动态计算调度器
+     */
+    private static final ScheduledExecutorService ASYNC_CALCULATOR =
+            Executors.newSingleThreadScheduledExecutor(runnable -> {
+                Thread thread = new Thread(runnable, "mongo-data-action-calc");
+                thread.setDaemon(true);
+                return thread;
+            });
 
     /**
      * 中断标志位
@@ -28,6 +45,31 @@ public class DBDataHandler {
     private Consumer<Integer> processedHandler;
 
     /**
+     * 待提交成功数量
+     */
+    private final AtomicInteger pendingSuccess = new AtomicInteger();
+
+    /**
+     * 待提交失败数量
+     */
+    private final AtomicInteger pendingFail = new AtomicInteger();
+
+    /**
+     * 是否请求刷新状态
+     */
+    private final AtomicBoolean statusUpdateRequested = new AtomicBoolean();
+
+    /**
+     * 进度刷新是否已提交
+     */
+    private final AtomicBoolean processedUpdateScheduled = new AtomicBoolean();
+
+    /**
+     * 动态计算任务
+     */
+    private ScheduledFuture<?> asyncCalcFuture;
+
+    /**
      * 设置中断
      *
      * @param interrupt 中断标志位
@@ -37,6 +79,9 @@ public class DBDataHandler {
             this.interrupt = new AtomicBoolean(interrupt);
         } else {
             this.interrupt.set(interrupt);
+        }
+        if (interrupt) {
+            this.asyncCalcFinish();
         }
     }
 
@@ -91,8 +136,85 @@ public class DBDataHandler {
      * @param processed 进度
      */
     protected void processed(int processed) {
-        if (this.processedHandler != null) {
-            this.processedHandler.accept(processed);
+        if (processed > 0) {
+            this.pendingSuccess.addAndGet(processed);
+        } else if (processed < 0) {
+            this.pendingFail.addAndGet(Math.abs(processed));
+        } else {
+            this.statusUpdateRequested.set(true);
+        }
+        if (this.processedHandler != null
+                && this.processedUpdateScheduled.compareAndSet(false, true)) {
+            FXUtil.runLater(this::flushProcessed);
+        }
+    }
+
+    @Override
+    public final void doAction() throws Exception {
+        this.asyncCalcStart();
+        try {
+            this.doActionInternal();
+        } finally {
+            this.asyncCalcFinish();
+        }
+    }
+
+    /**
+     * 执行具体动作。
+     *
+     * @throws Exception 异常
+     */
+    protected abstract void doActionInternal() throws Exception;
+
+    /**
+     * 开始异步计算动态状态。
+     */
+    public synchronized void asyncCalcStart() {
+        this.asyncCalcFinish();
+        this.asyncCalcFuture = ASYNC_CALCULATOR.scheduleAtFixedRate(
+                () -> this.processed(0), 1, 1, TimeUnit.SECONDS);
+    }
+
+    /**
+     * 结束异步计算动态状态。
+     */
+    public synchronized void asyncCalcFinish() {
+        if (this.asyncCalcFuture != null) {
+            this.asyncCalcFuture.cancel(false);
+            this.asyncCalcFuture = null;
+        }
+    }
+
+    private void flushProcessed() {
+        try {
+            Consumer<Integer> handler = this.processedHandler;
+            if (handler == null) {
+                this.pendingSuccess.set(0);
+                this.pendingFail.set(0);
+                this.statusUpdateRequested.set(false);
+                return;
+            }
+            int success = this.pendingSuccess.getAndSet(0);
+            int fail = this.pendingFail.getAndSet(0);
+            boolean status = this.statusUpdateRequested.getAndSet(false);
+            if (success > 0) {
+                handler.accept(success);
+            }
+            if (fail > 0) {
+                handler.accept(-fail);
+            }
+            if (status && success == 0 && fail == 0) {
+                handler.accept(0);
+            }
+        } finally {
+            this.processedUpdateScheduled.set(false);
+            if (this.pendingSuccess.get() > 0
+                    || this.pendingFail.get() > 0
+                    || this.statusUpdateRequested.get()) {
+                if (this.processedUpdateScheduled.compareAndSet(false, true)) {
+                    FXUtil.runLater(this::flushProcessed);
+                }
+            }
         }
     }
 
