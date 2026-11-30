@@ -2,7 +2,8 @@ package cn.oyzh.easymongo.query;
 
 import cn.oyzh.common.util.NumberUtil;
 import cn.oyzh.common.util.StringUtil;
-import cn.oyzh.fx.editor.incubator.control.SqlEditor;
+import cn.oyzh.fx.db.DBDialect;
+import cn.oyzh.fx.db.sql.DBSqlEditor;
 import cn.oyzh.fx.gui.menu.MenuItemHelper;
 import cn.oyzh.fx.plus.keyboard.KeyboardUtil;
 import cn.oyzh.fx.plus.menu.FXMenuItem;
@@ -21,7 +22,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * @author oyzh
  * @since 2024/02/18
  */
-public class MongoQueryEditor extends SqlEditor {
+public class MongoQueryEditor extends DBSqlEditor {
 
     /**
      * 提示词组件
@@ -30,6 +31,7 @@ public class MongoQueryEditor extends SqlEditor {
 
     {
         // this.showLineNum();
+        super.setDialect(DBDialect.MONGODB);
         this.setOnMouseReleased(e -> this.promptPopup.hide());
         // this.addTextChangeListener((observable, oldValue, newValue) -> this.initTextStyle());
         this.promptPopup.setOnItemSelected(item -> this.promptPopup.autoComplete(this, item));

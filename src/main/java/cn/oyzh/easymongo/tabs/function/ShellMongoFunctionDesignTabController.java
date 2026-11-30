@@ -6,7 +6,7 @@ import cn.oyzh.easymongo.mongo.DBStatusListenerManager;
 import cn.oyzh.easymongo.mongo.MongoFunction;
 import cn.oyzh.easymongo.trees.database.MongoDatabaseTreeItem;
 import cn.oyzh.easymongo.util.MongoDataUtil;
-import cn.oyzh.fx.editor.incubator.control.SqlEditor;
+import cn.oyzh.fx.db.sql.DBSqlEditor;
 import cn.oyzh.fx.gui.tabs.RichTabController;
 import cn.oyzh.fx.plus.controls.tab.FXTabPane;
 import cn.oyzh.fx.plus.information.MessageBox;
@@ -51,13 +51,13 @@ public class ShellMongoFunctionDesignTabController extends RichTabController {
      * 定义
      */
     @FXML
-    private SqlEditor definition;
+    private DBSqlEditor definition;
 
     /**
      * 预览
      */
     @FXML
-    private SqlEditor preview;
+    private DBSqlEditor preview;
 
     /**
      * 切换面板

@@ -89,6 +89,11 @@
 
         <dependency>
             <groupId>io.github.oyzh1994</groupId>
+            <artifactId>fx-db</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>io.github.oyzh1994</groupId>
             <artifactId>fx-rich</artifactId>
         </dependency>
 
